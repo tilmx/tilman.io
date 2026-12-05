@@ -1,0 +1,22 @@
+# Weekly version updates; security updates arrive as soon as an alert opens.
+# automerge.yml merges the "minor-patch" and "security" groups after green CI.
+# Majors come one by one and stay open for the monthly Claude task.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    # New releases must be a few days old: compromised packages are usually pulled by then
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    groups:
+      minor-patch:
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]

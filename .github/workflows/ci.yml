@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: ["claude/**"]
+  schedule:
+    # Mondays: reports new vulnerabilities even without an update
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24 # as in deploy.yml
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run build
+      - name: Smoke test against the build
+        run: |
+          npx astro preview --port 4331 > preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null localhost:4331/ && break; sleep 1; done
+          bash scripts/smoke.sh http://localhost:4331
+      - if: failure()
+        run: tail -n 40 preview.log || true

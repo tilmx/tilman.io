@@ -1,0 +1,57 @@
+name: Live-Check
+
+on:
+  workflow_run:
+    workflows: ["Deploy via SSH"]
+    types: [completed]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+  issues: write
+
+concurrency: live-check
+
+jobs:
+  check:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 2
+      - name: Deploy succeeded
+        if: github.event_name == 'workflow_run'
+        run: test "${{ github.event.workflow_run.conclusion }}" = success
+      - name: Check live site
+        run: bash scripts/smoke.sh https://tilman.io
+      - name: Revert broken Dependabot update
+        id: revert
+        # Only automatic merges; the revert itself comes from github-actions and triggers no second revert
+        if: failure() && github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(git rev-parse HEAD)" = "${{ github.event.workflow_run.head_sha }}" ] && [ "$(git log -1 --format=%an)" = "dependabot[bot]" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git revert --no-edit HEAD
+            git push origin main
+            # A push with the workflow token starts no workflow, so deploy the revert explicitly
+            gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
+            echo "done=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Live-Check failed ($(date -u +%F))" \
+            --body "The live check failed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          Trigger: ${{ github.event_name }}. Reverted automatically: ${{ steps.revert.outputs.done == '1' && 'yes' || 'no' }}."
