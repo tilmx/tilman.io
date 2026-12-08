@@ -32,3 +32,5 @@ jobs:
           gh pr merge "$BRANCH" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$SHA"
           # A merge with the workflow token starts no push workflow, so start the deploy explicitly
           gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
+          # Its completion triggers no workflow_run either, so start the live check, which waits for the deploy
+          gh workflow run live-check.yml --repo "$GITHUB_REPOSITORY" --ref main
