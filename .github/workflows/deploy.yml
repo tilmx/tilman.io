@@ -19,7 +19,7 @@ jobs:
       - name: Install, build, and upload your site output
         uses: withastro/action@v6
         with:
-          node-version: 24
+          node-version: 26
         env:
           NEXT_PUBLIC_SITESNOTICE_ADDRESS: ${{ vars.NEXT_PUBLIC_SITESNOTICE_ADDRESS }}
           NEXT_PUBLIC_SITESNOTICE_EMAIL: ${{ vars.NEXT_PUBLIC_SITESNOTICE_EMAIL }}
