@@ -27,7 +27,16 @@ jobs:
           node-version: 26 # as in deploy.yml
           cache: npm
       - run: npm ci
-      - run: npm audit --omit=dev --audit-level=high
+      # Pull requests fail only on findings they add, so an older finding does not block
+      # every update. Dependabot alerts report older findings.
+      - name: Audit
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git fetch --depth 1 origin "$GITHUB_BASE_REF"
+            node scripts/audit.mjs FETCH_HEAD
+          else
+            npm audit --omit=dev --audit-level=high || echo "::warning::npm audit has high findings"
+          fi
       - run: npm run build
       - name: Smoke test against the build
         run: |
