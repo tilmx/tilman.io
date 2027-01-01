@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0",
-    "typescript": "^6"
+    "typescript": "^7"
   },
   "overrides": {
     "domutils": "^4.1.2"
