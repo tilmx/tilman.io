@@ -13,7 +13,7 @@
     "@fontsource/eb-garamond": "^5",
     "@fontsource/rubik": "^5",
     "astro": "^7",
-    "sass": "^1"
+    "sass": "^2"
   },
   "devDependencies": {
     "@astrojs/check": "^0",
